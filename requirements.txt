@@ -1,0 +1,12 @@
+# On Windows without CMake/C++ build tools, install with:
+#   pip install setuptools<81 numpy opencv-python dlib-bin face-recognition-models Click Pillow
+#   pip install --no-deps face-recognition
+opencv-python
+numpy
+openpyxl
+dlib-bin
+face-recognition-models
+Click
+Pillow
+face_recognition
+setuptools<81
