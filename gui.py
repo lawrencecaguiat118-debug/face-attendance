@@ -11,7 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 import cv2
 from PIL import Image, ImageTk
 
-from camera import open_camera
+from camera import list_camera_indices, open_camera
 from database import Database
 from importer import add_frame, add_photos, import_reference_folder
 from recognizer import FaceRecognizer
@@ -37,7 +37,9 @@ DANGER_HOVER = "#b91c1c"
 TEXT = "#e5e7eb"
 MUTED = "#94a3b8"
 LINK = "#38bdf8"
-FONT = "Segoe UI"
+FONT = "Segoe UI" if sys.platform.startswith("win") else (
+    "Helvetica Neue" if sys.platform == "darwin" else "Noto Sans"
+)
 
 GREEN = (0, 200, 0)
 ORANGE = (0, 200, 255)
@@ -102,9 +104,12 @@ def open_path(path):
     if sys.platform.startswith("win"):
         os.startfile(path)
     elif sys.platform == "darwin":
-        subprocess.Popen(["open", path])
+        subprocess.Popen(["open", path], start_new_session=True)
     else:
-        subprocess.Popen(["xdg-open", path])
+        try:
+            subprocess.Popen(["xdg-open", path], start_new_session=True)
+        except OSError as exc:
+            messagebox.showerror("Cannot open path", f"Failed to open {path}: {exc}")
 
 
 class CameraWorker(threading.Thread):
@@ -401,8 +406,8 @@ class App(tk.Tk):
         self.camera_button = ttk.Button(header, text="Start Camera", style="Accent.TButton",
                                         command=self.toggle_camera)
         self.camera_button.pack(side="right")
-        cam_combo = ttk.Combobox(header, textvariable=self.camera_var, values=["0", "1", "2", "3"],
-                                 width=3, state="readonly")
+        cam_combo = ttk.Combobox(header, textvariable=self.camera_var,
+                                 values=list_camera_indices(), width=3, state="readonly")
         cam_combo.bind("<<ComboboxSelected>>", lambda _e: self.restart_camera())
         cam_combo.pack(side="right", padx=(0, 12))
         ttk.Label(header, text="Camera:", style="Dim.TLabel").pack(side="right", padx=(0, 8))
@@ -817,12 +822,27 @@ class App(tk.Tk):
         self.destroy()
 
 
+def _set_topmost(app, value):
+    try:
+        app.attributes("-topmost", value)
+    except tk.TclError:
+        pass
+
+
 def main():
+    if not sys.platform.startswith("win") and sys.platform != "darwin":
+        if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+            print(
+                "No graphical display detected (DISPLAY/WAYLAND_DISPLAY not set). "
+                "Run inside a desktop session or use main.py.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
     app = App()
     app.deiconify()
     app.lift()
-    app.attributes("-topmost", True)
-    app.after(250, lambda: app.attributes("-topmost", False))
+    _set_topmost(app, True)
+    app.after(250, lambda: _set_topmost(app, False))
     app.mainloop()
 
 

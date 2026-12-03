@@ -9,7 +9,9 @@ import face_recognition
 
 from camera import open_camera
 
-REFERENCE_DIR = "face_reference"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REFERENCE_DIR = os.path.join(BASE_DIR, "face_reference")
+CAMERA_INDEX = int(os.environ.get("CAMERA_INDEX", "0"))
 IMAGE_EXT = (".jpg", ".jpeg", ".png")
 
 
@@ -58,9 +60,9 @@ def main():
     os.makedirs(folder, exist_ok=True)
     count = len([f for f in os.listdir(folder) if f.lower().endswith(IMAGE_EXT)])
 
-    cap = open_camera(0)
+    cap = open_camera(CAMERA_INDEX)
     if cap is None:
-        print("Cannot open system camera (index 0). Check that the camera is connected and enabled.")
+        print(f"Cannot open system camera (index {CAMERA_INDEX}). Check that the camera is connected and enabled.")
         return
 
     print("Press SPACE to save a photo. Press q to finish.")

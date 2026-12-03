@@ -1,10 +1,13 @@
+import os
+
 import cv2
 
 from attendance import AttendanceLog
 from camera import open_camera
 from recognizer import FaceRecognizer
 
-CAMERA_INDEX = 0
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CAMERA_INDEX = int(os.environ.get("CAMERA_INDEX", "0"))
 PROCESS_EVERY_N_FRAMES = 2
 CONFIRM_FRAMES = 3
 
@@ -28,9 +31,12 @@ def draw(frame, name, box, marked):
 
 
 def main():
-    recognizer = FaceRecognizer(reference_dir="face_reference")
+    recognizer = FaceRecognizer(
+        reference_dir=os.path.join(BASE_DIR, "face_reference"),
+        cache_file=os.path.join(BASE_DIR, "encodings.pkl"),
+    )
     recognizer.load()
-    log = AttendanceLog(folder="attendance")
+    log = AttendanceLog(folder=os.path.join(BASE_DIR, "attendance"))
 
     cap = open_camera(CAMERA_INDEX)
     if cap is None:
